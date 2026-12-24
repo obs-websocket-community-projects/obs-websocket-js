@@ -1,7 +1,7 @@
 import anyTest, {type TestFn} from 'ava';
 
 import {makeServer, type MockServer} from './helpers/dev-server.js';
-import OBSWebSocket, {OBSRequestTypes, type OBSResponseTypes, OBSWebSocketError} from '../src/json.js';
+import OBSWebSocket, {OBSRequestTypes, type OBSResponseTypes, OBSWebSocketError, type RequestBatchExecutionType} from '../src/json.js';
 
 const test = anyTest as TestFn<{
 	server: MockServer;
@@ -31,6 +31,34 @@ test('disconencted throws', async t => {
 		instanceOf: Error,
 		message: 'Not connected',
 	});
+});
+
+test('rejects a pending batch when the server closes the connection for an invalid executionType', async t => {
+	const {client} = t.context;
+	const pending = client.callBatch([{requestType: 'GetVersion'}], {
+		executionType: 99 as RequestBatchExecutionType,
+	});
+
+	let timeout: ReturnType<typeof setTimeout> | undefined;
+	const outcome = await Promise.race([
+		pending.then(
+			value => ({type: 'resolved' as const, value}),
+			(error: unknown) => ({type: 'rejected' as const, error}),
+		),
+		new Promise<{type: 'pending'}>(resolve => {
+			timeout = setTimeout(() => {
+				resolve({type: 'pending'});
+			}, 500);
+		}),
+	]);
+	clearTimeout(timeout);
+
+	t.is(outcome.type, 'rejected');
+	if (outcome.type === 'rejected') {
+		t.true(outcome.error instanceof OBSWebSocketError);
+		t.is((outcome.error as OBSWebSocketError).code, 1002);
+		t.is((outcome.error as OBSWebSocketError).message, 'Invalid execution type');
+	}
 });
 
 test('single request without parameters', async t => {
