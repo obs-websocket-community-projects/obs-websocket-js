@@ -1,7 +1,14 @@
 import test from 'ava';
 
 import OBSWebSocket, {OBSWebSocketError, WebSocketOpCode} from '../src/json.js';
+import authenticationHashing from '../src/utils/authenticationHashing.js';
 import {makeServer, PASSWORD} from './helpers/dev-server.js';
+
+test('authentication preserves UTF-8 passwords and standard Base64 padding', t => {
+	const response = authenticationHashing('PZVbYpvAnZut2SS6JNJytDm9', 'ztTBnnuqrqaKDzRM3xcVdbYm', 'päss%#🔒');
+
+	t.is(response, 'ZHzhRRQgByIU7xoe45HhKA8Z/AG+wNY19923x5uV4Gs=');
+});
 
 test('connects: auth not required', async t => {
 	const server = await makeServer(false);

@@ -1,6 +1,5 @@
+import {createHash} from 'node:crypto';
 import {decode, encode} from '@msgpack/msgpack';
-import sha256 from 'crypto-js/sha256.js';
-import Base64 from 'crypto-js/enc-base64.js';
 import {type JsonObject} from 'type-fest';
 import {type AddressInfo, WebSocketServer} from 'ws';
 import {type IncomingMessage, WebSocketOpCode, type OutgoingMessage, type ResponseBatchMessage, type OBSRequestTypes, type ResponseMessage} from '../../src/types.js';
@@ -23,8 +22,8 @@ class FailureResponse extends Error {
 export const PASSWORD = 'supersecretpassword';
 const SALT = 'PZVbYpvAnZut2SS6JNJytDm9';
 const CHALLENGE = 'ztTBnnuqrqaKDzRM3xcVdbYm';
-const SECRET = Base64.stringify(sha256(PASSWORD + SALT));
-const EXPECTED_AUTH_RESPONSE = Base64.stringify(sha256(SECRET + CHALLENGE));
+const SECRET = createHash('sha256').update(PASSWORD + SALT).digest('base64');
+const EXPECTED_AUTH_RESPONSE = createHash('sha256').update(SECRET + CHALLENGE).digest('base64');
 
 const REQUEST_HANDLERS: Record<string, (req?: JsonObject | void) => FailureResponse | Record<string, unknown> | void> = {
 	/* eslint-disable @typescript-eslint/naming-convention */
