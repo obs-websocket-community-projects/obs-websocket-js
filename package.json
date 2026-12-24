@@ -101,7 +101,7 @@
     "eslint-config-xo-typescript": "^0.57.0",
     "eslint-plugin-ava": "^14.0.0",
     "eslint-plugin-jsdoc": "^44.2.7",
-    "got": "^15.1.0",
+    "got": "^16.3.2",
     "lodash.deburr": "^4.1.0",
     "npm-run-all2": "^9.1.0",
     "rimraf": "^6.1.6",
