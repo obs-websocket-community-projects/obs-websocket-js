@@ -1,15 +1,17 @@
-import sha256 from 'crypto-js/sha256.js';
-import Base64 from 'crypto-js/enc-base64.js';
+import {sha256} from '@noble/hashes/sha2.js';
+
+// OBS expects standard Base64 of the raw digest at both steps.
+const sha256Base64 = (value: string): string => btoa(String.fromCharCode(...sha256(value)));
 
 /**
- * SHA256 Hashing.
- * @param  {string} [salt=''] salt.
- * @param  {string} [challenge=''] challenge.
- * @param  {string} msg Message to encode.
- * @returns {string} sha256 encoded string.
+ * Compute the authentication response for the OBS Identify message.
+ * @param salt Salt from Hello.
+ * @param challenge Challenge from Hello.
+ * @param password Plaintext password.
+ * @returns Base64-encoded challenge response.
  */
-export default function (salt: string, challenge: string, msg: string): string {
-	const hash = Base64.stringify(sha256(msg + salt))!;
+export default function (salt: string, challenge: string, password: string): string {
+	const secret = sha256Base64(password + salt);
 
-	return Base64.stringify(sha256(hash + challenge))!;
+	return sha256Base64(secret + challenge);
 }
