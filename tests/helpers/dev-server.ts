@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {decode, encode} from '@msgpack/msgpack';
 import {type JsonObject} from 'type-fest';
 import {type AddressInfo, WebSocketServer} from 'ws';
-import {type IncomingMessage, WebSocketOpCode, type OutgoingMessage, type ResponseBatchMessage, type OBSRequestTypes, type ResponseMessage} from '../../src/types.js';
+import {type IncomingMessage, RequestBatchExecutionType, WebSocketOpCode, type OutgoingMessage, type ResponseBatchMessage, type OBSRequestTypes, type ResponseMessage} from '../../src/types.js';
 
 export interface MockServer {
 	server: WebSocketServer;
@@ -10,6 +10,8 @@ export interface MockServer {
 	received: OutgoingMessage[];
 	sent: IncomingMessage[];
 	send: (message: IncomingMessage) => void;
+	pauseResponses: () => void;
+	closeClients: (code: number, reason?: string) => void;
 	teardown: () => Promise<void>;
 }
 
@@ -112,6 +114,7 @@ export async function makeServer(
 	const received: OutgoingMessage[] = [];
 	const sent: IncomingMessage[] = [];
 	let sendToClient: (message: IncomingMessage) => void;
+	let isPaused = false;
 
 	server.on('connection', socket => {
 		function send(message: IncomingMessage) {
@@ -139,6 +142,10 @@ export async function makeServer(
 			}
 
 			received.push(message);
+
+			if (isPaused) {
+				return;
+			}
 
 			switch (message.op) {
 				case WebSocketOpCode.Identify:
@@ -181,7 +188,17 @@ export async function makeServer(
 				}
 
 				case WebSocketOpCode.RequestBatch: {
-					const {requests, requestId, haltOnFailure: shouldHalt} = message.d;
+					const {requests, requestId, haltOnFailure: shouldHalt, executionType} = message.d;
+					const validExecutionTypes = [
+						RequestBatchExecutionType.SerialRealtime,
+						RequestBatchExecutionType.SerialFrame,
+						RequestBatchExecutionType.Parallel,
+					];
+
+					if (executionType !== undefined && !validExecutionTypes.includes(executionType)) {
+						socket.close(1002, 'Invalid execution type');
+						break;
+					}
 
 					const response: ResponseBatchMessage = {requestId, results: []};
 
@@ -232,6 +249,14 @@ export async function makeServer(
 		sent,
 		send(message) {
 			sendToClient(message);
+		},
+		pauseResponses() {
+			isPaused = true;
+		},
+		closeClients(code, reason) {
+			for (const client of server.clients) {
+				client.close(code, reason);
+			}
 		},
 		async teardown() {
 			return new Promise((resolve, reject) => {

@@ -130,7 +130,7 @@ export abstract class BaseOBSWebSocket extends EventEmitter<MapValueToArgsArray<
 	 */
 	async call<Type extends keyof OBSRequestTypes>(requestType: Type, requestData?: OBSRequestTypes[Type]): Promise<OBSResponseTypes[Type]> {
 		const requestId = BaseOBSWebSocket.generateMessageId();
-		const responsePromise = this.internalEventPromise<ResponseMessage<Type>>(`res:${requestId}`);
+		const responsePromise = this.internalRequestPromise<ResponseMessage<Type>>(`res:${requestId}`);
 		await this.message(WebSocketOpCode.Request, {
 			requestId,
 			requestType,
@@ -163,7 +163,7 @@ export abstract class BaseOBSWebSocket extends EventEmitter<MapValueToArgsArray<
 		options: O = {} as O,
 	): Promise<RequestBatchResults<T, O>> {
 		const requestId = BaseOBSWebSocket.generateMessageId();
-		const responsePromise = this.internalEventPromise<ResponseBatchMessage<T>>(`res:${requestId}`);
+		const responsePromise = this.internalRequestPromise<ResponseBatchMessage<T>>(`res:${requestId}`);
 
 		await this.message(WebSocketOpCode.RequestBatch, {
 			requestId,
@@ -300,6 +300,30 @@ export abstract class BaseOBSWebSocket extends EventEmitter<MapValueToArgsArray<
 	protected async internalEventPromise<ReturnVal = unknown>(event: string): Promise<ReturnVal> {
 		return new Promise(resolve => {
 			this.internalListeners.once(event, resolve);
+		});
+	}
+
+	/**
+	 * Create a promise to listen for a request response, rejecting if the connection closes first
+	 *
+	 * @private
+	 * @param event Event to listen to
+	 * @returns Response data
+	 */
+	protected async internalRequestPromise<ReturnVal = unknown>(event: string): Promise<ReturnVal> {
+		return new Promise((resolve, reject) => {
+			const onResponse = (value: ReturnVal) => {
+				this.internalListeners.off('ConnectionClosed', onClose);
+				resolve(value);
+			};
+
+			const onClose = (error: OBSWebSocketError) => {
+				this.internalListeners.off(event, onResponse);
+				reject(error);
+			};
+
+			this.internalListeners.once(event, onResponse);
+			this.internalListeners.once('ConnectionClosed', onClose);
 		});
 	}
 
