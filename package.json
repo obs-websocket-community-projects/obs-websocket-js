@@ -4,7 +4,10 @@
   "description": "OBS Websocket API in Javascript, consumes @Palakis/obs-websocket",
   "author": "OBS Websocket Community",
   "license": "MIT",
-  "repository": "obs-websocket-community-projects/obs-websocket-js",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/obs-websocket-community-projects/obs-websocket-js.git"
+  },
   "repoUrl": "https://github.com/obs-websocket-community-projects/obs-websocket-js",
   "keywords": [
     "obs",
