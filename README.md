@@ -57,7 +57,7 @@ dist folder of the npm package includes 2 different builds to support [different
 | Connection Encoding | JSON | Msgpack |
 |---|---|---|
 Used by default | By web bundles | By node.js
-Manually opting into | `import OBSWebSocket from 'obs-web-socket/json'` | `import OBSWebSocket from 'obs-web-socket/msgpack'`
+Manually opting into | `import OBSWebSocket from 'obs-websocket-js/json'` | `import OBSWebSocket from 'obs-websocket-js/msgpack'`
 Benefits | Easier debugging, smaller bundle | Connection uses less bandwidth
 Downsides | Connection uses more bandwidth | Harder to debug, bigger bundle size
 
@@ -191,7 +191,7 @@ const {currentProgramSceneName} = await obs.call('GetCurrentProgramScene');
 await obs.call('SetCurrentProgramScene', {sceneName: 'Gameplay'});
 
 // Both together now
-const {inputMuted} = obs.call('ToggleInputMute', {inputName: 'Camera'});
+const {inputMuted} = await obs.call('ToggleInputMute', {inputName: 'Camera'});
 ```
 
 ### Sending Batch Requests
@@ -260,17 +260,17 @@ Parameter | Description
 
 
 ```ts
-function onCurrentSceneChanged(event) {
+function onCurrentProgramSceneChanged(event) {
   console.log('Current scene changed to', event.sceneName)
 }
 
-obs.on('CurrentSceneChanged', onCurrentSceneChanged);
+obs.on('CurrentProgramSceneChanged', onCurrentProgramSceneChanged);
 
 obs.once('ExitStarted', () => {
   console.log('OBS started shutdown');
 
   // Just for example, not necessary should you want to reuse this instance by re-connect()
-  obs.off('CurrentSceneChanged', onCurrentSceneChanged);
+  obs.off('CurrentProgramSceneChanged', onCurrentProgramSceneChanged);
 });
 ```
 
