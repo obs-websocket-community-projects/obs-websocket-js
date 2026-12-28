@@ -87,7 +87,7 @@
     "debug": "^4.4.3",
     "eventemitter3": "^5.0.4",
     "isomorphic-ws": "^5.0.0",
-    "type-fest": "^5.10.0",
+    "type-fest": "^6.0.3",
     "ws": "^8.23.4"
   },
   "devDependencies": {
@@ -111,7 +111,7 @@
     "source-map-support": "^0.5.21",
     "tsup": "^9.0.0",
     "tsx": "^4.23.16",
-    "typescript": "^5.9.3"
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "@mapbox/node-pre-gyp": {
